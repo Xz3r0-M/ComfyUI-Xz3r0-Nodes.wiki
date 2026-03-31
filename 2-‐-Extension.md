@@ -1,4 +1,4 @@
-## 🧩 网页扩展的详细说明
+## 🧩 网页扩展的详细说明（推荐查看）
 `web`
 
 <details>
@@ -49,37 +49,81 @@
 </details>
 
 <details>
-<summary><strong> XFloatingWindow </strong> | 🖥️ 浮动窗口</summary>
+<summary><strong> XDataHub </strong> | ♾️ 数据中心 & 浮动窗口</summary>
 
-`ComfyUI Web Interface Extension - ComfyUI.Xz3r0.XFloatingWindow`
+`ComfyUI Web Interface Extension - ComfyUI.Xz3r0.XDataHub`
 
-为 ComfyUI 网页界面增加可打开的浮动窗口（顶部菜单栏 按钮）
+XDataHub 是 ComfyUI 网页界面的独立浮动窗口数据中心，支持预览和发送文本、图片、视频、音频和 Lora 五种数据类型，配合专属接收节点使用。
 
-**窗口功能**
-- `XMetadataWorkflow`（工作流元数据查看器）
-- 窗口透明度调整 (20% - 100%)
-- 窗口最大化按钮
-- `Alt + Left mouse button` 快捷拖动窗口
-
-**使用按钮**:
-- 在 ComfyUI 网页界面顶部菜单栏中的 ♾️ 按钮，点击可 打开或关闭 浮动窗口
+**打开方式**:
+- 点击 ComfyUI 网页界面顶部栏执行按钮左侧的粉红色 ♾️ 按钮（或按默认快捷键 `Alt + X`）
 <img src="https://raw.githubusercontent.com/Xz3r0-M/Xz3r0/refs/heads/main/bl.png" alt="Button" width="500">
 
-**设置选项**:
-- Enable ♾️ XFloatingWindow (Button) (启用浮动窗口按钮):
-  - 控制是否在顶部菜单栏显示 ♾️ 按钮
-  - 默认：`Enable` (启用)
-  - 位置：ComfyUI 网页界面 ➡️ 设置 (齿轮图标) ➡️ ♾️ Xz3r0 ➡️ XFloatingWindow
+**配套节点**:
+| 数据类型 | 接收节点 |
+|---------|---------|
+| 文本（历史记录）| `XStringGet` |
+| 图片 | `XImageGet` |
+| 视频 | `XVideoGet` |
+| 音频 | `XAudioGet` |
+| Lora | `XLoraGet` |
 
-**禁用按钮**:
-- ComfyUI 网页界面 ➡️ 设置 (齿轮图标) ➡️ ♾️ Xz3r0 ➡️ XFloatingWindow ➡️ 关闭 `Enable ♾️ XFloatingWindow (Button)` 开关
-<img src="https://raw.githubusercontent.com/Xz3r0-M/Xz3r0/refs/heads/main/XFloatingWindow.png" alt="XFloatingWindow" width="700">
+**数据发送方式（3 种）**:
+- 拖拽数据卡片到节点（推荐）
+- 滑动发送
+- 多选发送（从「发送到节点」窗口选择目标节点）
+
+**标签页**:
+- 历史：来自 `XSeed`、`XAnyToString`、`XDataSave` 节点保存的文本数据
+- 图片：从 ComfyUI `input`/`output` 文件夹（含子文件夹和软链接）中读取
+- 视频：同上
+- 音频：同上
+- Lora：从 `models/loras` 文件夹（含子文件夹和软链接）中读取
+
+**Lora 编辑功能**:
+- 备注、模型强度、Clip 强度、触发词
+- 支持从同目录中已存在的 `metadata.json`（ComfyUI-Lora-Manager）导入触发词
+
+**数据库管理**:
+- 清除历史记录和删除数据库文件
+- 预设名称数据库被列为内置关键数据库，默认锁定防止误操作
+- 配置文件（.json）和数据库文件（.db）保存在 `custom_nodes\ComfyUI-Xz3r0-Nodes\XDataSaved`
+
+**XDataHub 控制面板内设置**:
+- 明亮/暗黑模式切换
+- 快捷键设置（默认 `Alt + X`）
+- 卡片大小
+- 显示/隐藏文件名
+- 卡片标签显示切换
+- 媒体播放相关设置
+- 将 Lora 数据库保存位置切换到 `models/loras`
+- 语言设置按钮（中文/English）——首次使用时会弹出语言选择
+
+**ComfyUI 设置面板中的设置**:
+- `XDataHub 关闭按钮行为`
+  - `隐藏`（推荐）：仅隐藏显示，窗口状态保留，关闭后仍占用系统资源，重新打开快
+  - `销毁`：完全关闭，重新打开稍慢
+- `XDataHub 默认打开布局`
+  - `默认`：视图居中，窗口大小为视图界面的 75%
+  - `左靠边`（推荐）：最小窗口宽度靠左
+  - `右靠边`：最小窗口宽度靠右
+  - `最大化`
+- 将 ♾️ XDataHub 置于 ComfyUI 界面组件之下
+- 启用 ♾️ XDataHub（按钮）
+
+**其他功能**:
+- 自动轮询检测工作流是否正在执行（每 2 秒一次，使用 ComfyUI 官方 API），执行期间进入文件仅读取模式
+- 窗口透明度调整 (20% - 100%)
+- 窗口最大化按钮
+- `Alt + 鼠标左键` 快捷拖动窗口
+- 内嵌 `XMetadataWorkflow` 工作流元数据查看器
+
 </details>
 
 <details>
 <summary><strong> XMetadataWorkflow </strong> | 📊 工作流元数据可视化查看</summary>
 
-`🖥️ XFloatingWindow` `🌐 web/XMetadataWorkflow.html`
+`🌐 web/xmetadataworkflow.html`
 
 简易且独立的工作流元数据的可视化查看网页工具，将多种包含有工作流元数据的文件在网页视图中以 ComfyUI 相似的节点界面风格进行展示
 
@@ -126,7 +170,7 @@
 
 2. 在线使用：https://xz3r0-m.github.io/ComfyUI-Xz3r0-Nodes
 
-3. 浏览器直接打开（独立）: 直接打开本项目中的 `web/XMetadataWorkflow.html` 文件，在浏览器中单独使用
+3. 浏览器直接打开（独立）: 直接打开本项目中的 `web/xmetadataworkflow.html` 文件，在浏览器中单独使用
 </details>
 
 <details>
