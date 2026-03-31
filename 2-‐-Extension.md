@@ -28,10 +28,10 @@ XDataHub 是 ComfyUI 网页界面的独立浮动窗口数据中心，支持预�
 
 **标签页**:
 - 历史：来自 `XSeed`、`XAnyToString`、`XDataSave` 节点保存的文本数据
-- 图片：从 ComfyUI `input`/`output` 文件夹（含子文件夹和软链接）中读取
+- 图片：从 ComfyUI `input`/`output` 以及 自定义文件夹中读取
 - 视频：同上
 - 音频：同上
-- Lora：从 `models/loras` 文件夹（含子文件夹和软链接）中读取
+- Lora：从 `models/loras` 文件夹中读取
 
 **Lora 编辑功能**:
 - 备注、模型强度、Clip 强度、触发词
@@ -50,6 +50,7 @@ XDataHub 是 ComfyUI 网页界面的独立浮动窗口数据中心，支持预�
 - 卡片标签显示切换
 - 媒体播放相关设置
 - 将 Lora 数据库保存位置切换到 `models/loras`
+- 添加媒体文件自定义文件夹
 - 语言设置按钮（中文/English）——首次使用时会弹出语言选择
 
 **ComfyUI 设置面板中的设置**:
