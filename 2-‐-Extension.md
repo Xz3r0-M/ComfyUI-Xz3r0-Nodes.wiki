@@ -21,7 +21,7 @@ XDataHub 是 ComfyUI 网页界面的独立浮动窗口数据中心，支持预�
 | Lora | `XLoraGet` |
 | 文本（历史记录）| `XStringGet` |
 
-**数据发送方式（3 种）**:
+**数据发送方式（2 种）**:
 - 拖拽数据卡片到节点（推荐）
 - 选择发送（从「发送」窗口中选择目标节点）
 
@@ -29,7 +29,7 @@ XDataHub 是 ComfyUI 网页界面的独立浮动窗口数据中心，支持预�
 - 图片：从 ComfyUI `input`/`output` 以及 自定义文件夹中读取
 - 视频：同上
 - 音频：同上
-- Lora：从 `models/loras` 文件夹中读取
+- Lora：默认从 `models/loras` 文件夹中读取
 - 历史：来自 `XSeed`、`XAnyToString`、`XDataSave` 节点保存的文本数据
 - 收藏：显示历史标签页中已收藏保存的内容
 
@@ -64,16 +64,25 @@ XDataHub 是 ComfyUI 网页界面的独立浮动窗口数据中心，支持预�
 - 贴边隐藏（滑出）
 - 工作中时禁止操作界面
 - 媒体播放相关设置
-- 将 Lora 数据库保存位置切换到 `models/loras`
-- 添加媒体文件自定义文件夹
+- Lora 数据库文件保存到 `models/loras`
+  - 启用后，Lora 的数据库文件 `loras_data.db` 将不再保存于 `custom_nodes\ComfyUI-Xz3r0-Nodes\XDataSaved`
+  - 启用时，现有的 Lora 数据库文件会自动移动到 `models/loras`
+- 添加媒体文件自定义文件夹（路径）
 
 **ComfyUI 设置面板中的设置**:
 - 将 ♾️ XDataHub 置于 ComfyUI 界面组件之下
+  - 会被 ComfyUI 网页界面组件遮盖，请谨慎开启
 - 启用 ♾️ XDataHub（按钮）
 
 **其他功能**:
-- 自动和轮询检测工作流是否正在执行（使用 ComfyUI 官方 API），执行期间进入文件仅读取模式
+- 自动和轮询检测工作流是否正在执行以进入文件仅读取模式
+    - 使用 ComfyUI 官方 API
 - 右上角窗口透明度调整按钮
+- 界面本地化
+    - 基于 ComfyUI 界面选择的语言
+    - 提供 中文 和 英文 本地化
+        - 简体中文 和 繁体中文 显示为中文本地化
+        - 其他语言显示为英文本地化
 
 </details>
 
