@@ -15,62 +15,65 @@ XDataHub 是 ComfyUI 网页界面的独立浮动窗口数据中心，支持预�
 **配套节点**:
 | 数据类型 | 接收节点 |
 |---------|---------|
-| 文本（历史记录）| `XStringGet` |
 | 图片 | `XImageGet` |
 | 视频 | `XVideoGet` |
 | 音频 | `XAudioGet` |
 | Lora | `XLoraGet` |
+| 文本（历史记录）| `XStringGet` |
 
 **数据发送方式（3 种）**:
 - 拖拽数据卡片到节点（推荐）
-- 滑动发送
-- 多选发送（从「发送到节点」窗口选择目标节点）
+- 选择发送（从「发送」窗口中选择目标节点）
 
 **标签页**:
-- 历史：来自 `XSeed`、`XAnyToString`、`XDataSave` 节点保存的文本数据
 - 图片：从 ComfyUI `input`/`output` 以及 自定义文件夹中读取
 - 视频：同上
 - 音频：同上
 - Lora：从 `models/loras` 文件夹中读取
+- 历史：来自 `XSeed`、`XAnyToString`、`XDataSave` 节点保存的文本数据
+- 收藏：显示历史标签页中已收藏保存的内容
 
 **Lora 编辑功能**:
 - 备注、模型强度、Clip 强度、触发词
 - 支持从同目录中已存在的 `metadata.json`（ComfyUI-Lora-Manager）导入触发词
 
-**数据库管理**:
-- 清除历史记录和删除数据库文件
-- 预设名称数据库被列为内置关键数据库，默认锁定防止误操作
-- 配置文件（.json）和数据库文件（.db）保存在 `custom_nodes\ComfyUI-Xz3r0-Nodes\XDataSaved`
+**数据库文件**:
+- 更多操作按钮菜单
+  - 完全重建当前索引（重新扫描所有文件夹中的文件重新创建数据库）
+  - 打开数据库文件夹（调用系统文件管理器打开数据库存放地址）
+    - 配置文件（.json）和数据库文件（.db）保存在 `custom_nodes\ComfyUI-Xz3r0-Nodes\XDataSaved`
 
 **XDataHub 控制面板内设置**:
-- 明亮/暗黑模式切换
-- 快捷键设置（默认 `Alt + X`）
-- 卡片大小
-- 显示/隐藏文件名
-- 卡片标签显示切换
+- 浅色/深色 主题模式切换
+- 启动时显示 XDataHub
+- XDataHub 快捷键（默认 `Alt + X`）
+- 默认打开布局
+  - XDataHub 默认打开布局
+    - 默认
+      - 视图居中位置，窗口大小为视图界面的 75%（不会小于 XDataHub 窗口最小尺寸）
+    - 左靠边（推荐）
+      - 最小窗口宽度在视图界面左侧贴边
+    - 右靠边
+      - 最小窗口宽度在视图界面右侧贴边
+    - 最大化
+- XDataHub 关闭行为（按钮或快捷键）
+  - 隐藏（推荐）
+    - 仅隐藏窗口显示，窗口状态会保持，但会持续占用系统资源，重新打开速度快
+  - 销毁
+    - 完全关闭 XDataHub，窗口状态不会保持，关闭后不再占用系统资源，重新打开稍慢
+- 贴边隐藏（滑出）
+- 工作中时禁止操作界面
 - 媒体播放相关设置
 - 将 Lora 数据库保存位置切换到 `models/loras`
 - 添加媒体文件自定义文件夹
-- 语言设置按钮（中文/English）——首次使用时会弹出语言选择
 
 **ComfyUI 设置面板中的设置**:
-- `XDataHub 关闭按钮行为`
-  - `隐藏`（推荐）：仅隐藏显示，窗口状态保留，关闭后仍占用系统资源，重新打开快
-  - `销毁`：完全关闭，重新打开稍慢
-- `XDataHub 默认打开布局`
-  - `默认`：视图居中，窗口大小为视图界面的 75%
-  - `左靠边`（推荐）：最小窗口宽度靠左
-  - `右靠边`：最小窗口宽度靠右
-  - `最大化`
 - 将 ♾️ XDataHub 置于 ComfyUI 界面组件之下
 - 启用 ♾️ XDataHub（按钮）
 
 **其他功能**:
-- 自动轮询检测工作流是否正在执行（每 2 秒一次，使用 ComfyUI 官方 API），执行期间进入文件仅读取模式
-- 窗口透明度调整 (20% - 100%)
-- 窗口最大化按钮
-- `Alt + 鼠标左键` 快捷拖动窗口
-- 内嵌 `XMetadataWorkflow` 工作流元数据查看器
+- 自动和轮询检测工作流是否正在执行（使用 ComfyUI 官方 API），执行期间进入文件仅读取模式
+- 右上角窗口透明度调整按钮
 
 </details>
 
@@ -165,13 +168,11 @@ XDataHub 是 ComfyUI 网页界面的独立浮动窗口数据中心，支持预�
   - `XWorkflowSave` 节点保存的 JSON 数据有着嵌套结构所以无法被 ComfyUI 网页界面直接加载，数据的嵌套是为了让网页工具在解析时可以分清楚数据中哪个部分属于 Prompt 字段以及哪个部分属于 (Full)Workflow。
   - 使用转换功能删除嵌套后的 JSON 可以被 ComfyUI 网页界面加载，但是只能使用 `Native` 原生模式解析了
 
-**三种使用方式**:
-1. 在 ComfyUI 中使用（集成）: 点击 ComfyUI 页面顶部菜单栏的 ♾️ 按钮，可打开或关闭浮动窗口，已将此网页工具嵌入到该浮动窗口中
-<img src="https://raw.githubusercontent.com/Xz3r0-M/Xz3r0/refs/heads/main/bl.png" alt="Open" width="500">
+**使用方式**:
 
-2. 在线使用：https://xz3r0-m.github.io/ComfyUI-Xz3r0-Nodes
+1. 在线使用：https://xz3r0-m.github.io/ComfyUI-Xz3r0-Nodes
 
-3. 浏览器直接打开（独立）: 直接打开本项目中的 `web/xmetadataworkflow.html` 文件，在浏览器中单独使用
+2. 浏览器直接打开（独立）: 直接打开本项目中的 `web/xmetadataworkflow.html` 文件，在浏览器中单独使用
 </details>
 
 <details>
