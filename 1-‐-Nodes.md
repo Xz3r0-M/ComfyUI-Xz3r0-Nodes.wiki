@@ -1,6 +1,467 @@
 ## 🎁 节点的详细说明（推荐查看）
 `xnode`
 
+
+`File-Processing`
+
+
+<details>
+<summary><strong> XAudioSave </strong> | 🎵 音频保存</summary>
+
+`♾️ Xz3r0/File-Processing`
+
+音频保存节点，支持 WAV/FLAC 无损格式保存音频，支持压缩和
+LUFS 标准化以及峰值限制
+
+**功能**:
+- 保存音频到 ComfyUI 默认输出目录
+- 输出格式下拉菜单（默认：`FLAC`）
+  - `WAV`: 无损格式 (PCM 32-bit float)
+  - `FLAC`: 无损压缩格式，支持嵌入工作流元数据
+    - `WAV` 无法嵌入工作流元数据
+- 支持多种采样率 (44.1kHz, 48kHz, 96kHz, 192kHz)
+- 可以使用压缩器 (acompressor 滤镜，三种预设：快速/平衡/缓慢)
+- 支持自定义压缩比 (1.0-20.0)
+- LUFS 音量标准化 (默认 -14.1 LUFS，可设置为 -70 禁用)
+- 可以使用峰值限制 (True Peak)
+- 支持自定义文件名和子文件夹
+- 日期时间标识符替换 (%Y%, %m%, %d%, %H%, %M%, %S%)
+- 路径安全防护 (防止路径遍历攻击)
+- 自动添加序列号防止覆盖 (从 00001 开始)
+
+**处理流程**:
+1. 使用 FFmpeg 的压缩器 acompressor 滤镜 (如果启用) :
+   - 选择预设模式 (快速/平衡/缓慢)
+   - 可选使用自定义压缩比覆盖预设值
+   - 对音频进行动态范围压缩
+2. 使用 loudnorm 滤镜 双阶段处理进行 LUFS 标准化和限制峰值 (如果启用)
+3. 最终测量音频信息验证结果
+
+**压缩预设参数说明**:
+- 阈值自适应计算：`threshold = actual_lufs + (actual_lufs - target_lufs) * 0.3 + base_offset`
+- 快速：适合语音/播客，base_offset=6dB, ratio=3:1, attack=10ms, release=50ms
+- 平衡：通用/音乐，base_offset=4dB, ratio=2:1, attack=20ms, release=250ms
+- 缓慢：适合母带/广播，base_offset=2dB, ratio=1.5:1, attack=50ms, release=500ms
+- 如果您不了解音频处理，简单来说，压缩器会让符合条件即超过音量阈值 (`threshold`) 的声音降低。选择快速预设时压缩器遇到符合的声音会反应迅速但工作时间短，适合处理音频中极短出现的声音 (比如：鼓的敲击声和双手的拍打声) 可以让其听起来不再那么尖锐。相反的，选择缓慢预设时压缩器遇到符合条件的声音反应会较慢但工作时间更长所以更适合处理持续时间更长的声音 (比如悠长的人声) 可以让其听起来更加紧凑。为了简化节点，对于阈值使用公式根据音频的响度 (LUFS) 以及压缩预设的偏移量 (`base_offset`) 来自动设置阈值
+- 压缩比 (`ratio`) 是压缩器降低声音的幅度 (比例)，压缩比越高声音被降低得越多，预设带有压缩比，可以自定义
+**峰值限制说明**:
+- 使用 True Peak 方式 (广播标准，8x 过采样，精度高) 限制音量峰值来尽可能避免削波失真
+
+**输入**:
+- `audio` (AUDIO): 音频对象 (包含波形和采样率)
+- `filename_prefix` (STRING): 文件名前缀 (默认：`ComfyUI_%Y%-%m%-%d%_%H%-%M%-%S%`)
+- `subfolder` (STRING): 子文件夹名称 (默认：`Audio`)
+- `format` (STRING): 输出格式 (默认：`FLAC`，可选：WAV, FLAC)
+- `sample_rate` (STRING): 采样率 (默认：`48000`，可选：44100, 48000, 96000, 192000)
+- `target_lufs` (FLOAT): 目标 LUFS 值 (默认：`-14.1`，范围 -70.0 到 0.0，-70 禁用)
+- `enable_peak_limiter` (BOOLEAN): 是否启用峰值限制 (默认：True)
+- `peak_limit` (FLOAT): 峰值限制值 (默认：`-1.1`，范围 -6.0 到 0.0)
+- `enable_compression` (BOOLEAN): 是否启用压缩 (默认：False)
+- `compression_mode` (STRING): 压缩预设模式 (默认：`Balanced`，可选：Fast, Balanced, Slow)
+- `use_custom_ratio` (BOOLEAN): 是否使用自定义压缩比 (默认：False)
+- `custom_ratio` (FLOAT): 自定义压缩比 (默认：`2.0`，范围 1.0 到 20.0)
+
+**输出**:
+- `processed_audio` (AUDIO): 处理后的音频 (重采样、压缩、LUFS 标准化、峰值限制)
+- `save_path` (STRING): 保存的相对路径
+</details>
+
+
+
+<details>
+<summary><strong> XImageResize </strong> | 🔎 图像缩放</summary>
+
+`♾️ Xz3r0/File-Processing`
+
+全自动图像缩放节点，支持智能图像缩放功能
+
+**功能**:
+- 自动识别横屏/竖屏/正方形
+- 按长边或短边缩放（可切换）
+- 按百万像素缩放（精确控制输出像素数）
+- 按条件缩放（总是 / 仅图像大于目标时 / 仅图像小于目标时）
+- 保持原始宽高比，永不变形
+- 整除调整功能 - 使分辨率可被指定整数整除
+- 分辨率偏移功能 - 在最终分辨率上添加偏移值
+- 支持批量图像处理（图片序列）
+- 带进度条显示
+- 支持多种插值算法（双线性/双三次/最近邻/区域/Lanczos）
+
+**输入**:
+- `images` (IMAGE): 输入图像张量
+- `scale_mode` (下拉选择): 插值算法
+  - `Nearest-exact`: 精确最近邻插值（速度最快）
+  - `Bilinear`: 双线性插值（速度快，质量中等）
+  - `Area`: 区域插值（适合缩小，质量好）
+  - `Bicubic`: 双三次插值（速度中等，质量高）
+  - `Lanczos`: Lanczos 插值（速度较慢，质量最高）
+- `edge_mode` (下拉选择): 缩放基准
+  - `Long`: 以长边为基准（横屏的宽，竖屏的高）
+  - `Short`: 以短边为基准（横屏的高，竖屏的宽）
+  - `Megapixels`: 以百万像素为基准（忽略 目标边长 `target_edge`）
+  - `Scale Multiplier`: 以缩放倍率为基准（忽略 目标边长 `target_edge`）
+- `resize_condition` (下拉选择): 缩放触发条件
+  - `Always`: 总是缩放
+  - `Only if Larger`: 仅当图像大于目标时缩放
+  - `Only if Smaller`: 仅当图像小于目标时缩放
+- `target_edge` (INT): 目标边长（范围 64-8192，步进为 1，可精确设置）
+- `megapixels` (FLOAT): 百万像素数（范围 0.1-100，默认 1.0，仅在 Megapixels 模式下使用）
+- `scale_multiplier` (FLOAT): 缩放倍率（范围 0.1-10）
+- `divisible` (INT): 整除数（默认：16，范围 1-128）
+- `divisible_mode` (下拉选择): 取整方式（默认：Disabled）
+  - `Disabled`: 禁用整除调整
+  - `Nearest`: 取最接近的倍数
+  - `Up`: 向上取整
+  - `Down`: 向下取整
+- `width_offset` (INT): 宽度偏移（范围 -128 到 128）
+- `height_offset` (INT): 高度偏移（范围 -128 到 128）
+- `resize_setting_in` (RESIZE_SETTING, 可选): 上游 `XImageResize` 节点传递来的缩放设置参数包，连接后可使用上游传递的所有缩放设置参数
+- `use_passed_settings` (BOOLEAN): 是否使用上游传递的缩放设置参数（默认：`Enabled`，关闭后忽略上游传递，继续使用自身参数）
+- `output_resize_settings` (BOOLEAN): 是否向下游继续传递缩放设置参数（默认：`Enabled`，关闭后 `resize_setting_out` 输出为空值 `None`）
+
+**输出**:
+- `Processed_Images` (IMAGE): 缩放后的图像
+- `width` (INT): 输出分辨率宽度
+- `height` (INT): 输出分辨率高度
+- `resize_setting_out` (RESIZE_SETTING): 向下游 `XImageResize` 节点传递的缩放设置参数包（当 `output_resize_settings` 关闭时输出为空值 `None`）
+
+**使用示例**:
+```
+# 示例 1: 横屏图片按长边缩放
+输入：1920x1080, edge_mode="Long", target_edge=1280
+输出：1280x720
+
+# 示例 2: 竖屏图片按长边缩放
+输入：1080x1920, edge_mode="Long", target_edge=1280
+输出：720x1280
+
+# 示例 3: 按短边缩放
+输入：1920x1080, edge_mode="Short", target_edge=720
+输出：1280x720
+
+# 示例 4: 百万像素模式（精确控制）
+输入：1920x1080 (2.07MP), edge_mode="Megapixels", megapixels=1.0
+输出：1334x750 (1.0MP)
+
+# 示例 6: 带整除调整
+输入：1920x1080, target_edge=1280, divisible=16, divisible_mode="Up"
+输出：1280x720
+
+# 示例 7: 带分辨率偏移（+1）
+输入：1920x1080, target_edge=1280, width_offset=1, height_offset=1
+输出：1281x721
+
+# 示例 8: 倍率模式（放大 2 倍）
+输入：1024x1024, edge_mode="Scale Multiplier", scale_multiplier=2.0
+输出：2048x2048
+
+# 示例 9: 条件缩放（仅当图像大于目标时）
+输入：1024x768, edge_mode="Long", target_edge=1280, resize_condition="Only if Larger"
+输出：1024x768（不按比例缩放；若启用整除或偏移，仍会继续应用）
+```
+
+**注意事项**:
+- 节点自动保持原始宽高比，不会导致图像变形
+- `edge_mode="Megapixels"` 或 `"Scale Multiplier"` 时 `target_edge` 参数被忽略
+- `edge_mode="Scale Multiplier"` 时，使用 `scale_multiplier` 作为缩放倍率
+- `resize_condition` 缩放条件仅作用于 `Long` / `Short` / `Megapixels` 长边/短边/百万像素 模式
+- `edge_mode="Scale Multiplier"` 缩放倍率模式时会忽略 `resize_condition` 缩放条件
+- 当条件不满足时，会跳过缩放，但整除与偏移仍会继续执行
+- 整除调整在尺寸计算之后应用
+- 分辨率偏移在整除调整之后应用
+- `edge_mode="Megapixels"` 时必须设置 `megapixels > 0`
+- `edge_mode="Scale Multiplier"` 时必须设置 `scale_multiplier > 0`
+- 偏移值范围：-128 到 128，确保最终分辨率 ≥ 1
+- 节点只处理图像缩放；如需处理遮罩，请使用官方的遮罩分离/合并相关节点组合工作流
+
+**批处理限制说明**:
+- 批处理按整批统一目标尺寸计算和缩放（与官方缩放节点风格一致）
+</details>
+
+<details>
+<summary><strong> XImageSave </strong> | 🖼️ 图像保存</summary>
+
+`♾️ Xz3r0/File-Processing`
+
+图像保存节点，支持自定义文件名和子文件夹管理，支持图像和遮罩保存
+
+**功能**:
+- 支持保存图像（IMAGE）和遮罩（MASK），输入端口同时兼容两种类型
+- 支持自定义文件名和子文件夹
+- 日期时间标识符替换 (%Y%, %m%, %d%, %H%, %M%, %S%)
+- 路径安全防护 (防止路径遍历攻击)
+- 自动添加序列号防止覆盖 (从 00001 开始)
+- 批量图像保存支持
+- PNG 压缩级别可调节 (0-9)
+- 元数据保存 (工作流提示词、种子值、模型信息等)
+- `enable_preview` 开关可控制节点预览图是否显示
+
+**输入**:
+- `image_or_mask` (IMAGE/MASK): 输入图像或遮罩张量
+- `filename_prefix` (STRING): 文件名前缀
+- `subfolder` (STRING): 子文件夹名称
+- `compression_level` (INT): PNG 压缩级别 (0-9，0=无压缩，9=最大压缩)
+- `enable_preview` (BOOLEAN): 启用预览 (默认：`Enabled`，关闭后节点不显示预览图)
+
+**隐藏输入**:
+- `prompt` (PROMPT): 工作流提示词 (自动注入)
+- `extra_pnginfo` (EXTRA_PNGINFO): 额外元数据 (自动注入)
+
+**输出**:
+- `image_or_mask` (IMAGE/MASK): 原始图像或遮罩 (透传)
+- `save_path` (STRING): 保存的相对路径
+</details>
+
+<details>
+<summary><strong> XLatentLoad </strong> | 📥 Latent 加载</summary>
+
+`♾️ Xz3r0/File-Processing`
+
+Latent 加载节点，支持从输入端口或文件加载 Latent
+
+**功能**:
+- 支持从上游节点输入 Latent (优先级最高)
+- 支持从下拉菜单选择 Latent 文件
+- 自动扫描 ComfyUI 默认输出目录及其子文件夹中的.latent 文件
+- 文件存在性检查和错误提示
+- 支持 Latent 格式版本自动检测
+- 输出标准 Latent 格式字典
+- Latent 基础验证：验证获取或加载的 Latent 是否符合 ComfyUI 规范
+
+**输入**:
+- `latent_input` (LATENT, 可选): 从上游节点接收的 Latent
+- `latent_file` (STRING, 下拉选择): 从下拉菜单选择 Latent 文件
+
+**输出**:
+- `latent` (LATENT): Latent 字典
+
+**优先级说明**:
+1. 如果输入端口有 Latent，直接返回输入的 Latent
+2. 如果输入端口为 None，则从下拉菜单选择的文件加载 Latent
+3. 如果输入端口为 None 且文件不存在，弹出错误提示
+
+**Latent 基础验证说明**:
+- 类型验证：必须是字典 (dict)
+- 键验证：必须包含 "samples" 键
+- 张量验证：samples 必须是 torch.Tensor
+- 维度验证：samples 必须是 4D [B,C,H,W] 或 5D [B,C,T,H,W]
+- 兼容：图像、音频、3D、视频、Inpaint、批量处理等所有 ComfyUI 标准 4D 或 5D 的 Latent 类型
+- 注意：节点不验证 Latent 可能带有的额外可选键（如 noise_mask、batch_index、type），这些由上游生成 Latent 的节点负责
+</details>
+
+<details>
+<summary><strong> XLatentSave </strong> | 📤 Latent 保存</summary>
+
+`♾️ Xz3r0/File-Processing`
+
+Latent 保存节点，支持自定义文件名和元数据保存
+
+**功能**:
+- 保存 Latent 到 ComfyUI 默认输出目录
+- 输出 Latent 端口可以传递到其他节点
+- 支持自定义文件名和子文件夹
+- 支持日期时间标识符 (%Y%, %m%, %d%, %H%, %M%, %S%)
+- 自动检测同名文件并添加序列号 (从 00001 开始)
+- 仅支持单级子文件夹创建
+- 安全防护 (防止路径遍历攻击)
+- 支持元数据保存 (工作流提示词、种子值、模型信息等)
+- Latent 基础验证：验证获取的 Latent 是否符合 ComfyUI 规范
+
+**输入**:
+- `latent` (LATENT): 输入 Latent 张量
+- `filename_prefix` (STRING): 文件名前缀
+- `subfolder` (STRING): 子文件夹名称
+
+**隐藏输入**:
+- `prompt` (PROMPT): 工作流提示词 (自动注入)
+- `extra_pnginfo` (EXTRA_PNGINFO): 额外元数据 (自动注入)
+
+**输出**:
+- `latent` (LATENT): 原始 Latent (透传)
+- `save_path` (STRING): 保存的相对路径
+
+**Latent 基础验证说明**:
+- 类型验证：必须是字典 (dict)
+- 键验证：必须包含 "samples" 键
+- 张量验证：samples 必须是 torch.Tensor
+- 维度验证：samples 必须是 4D [B,C,H,W] 或 5D [B,C,T,H,W]
+- 兼容：图像、音频、3D、视频、Inpaint、批量处理等所有 ComfyUI 标准 4D 或 5D 的 Latent 类型
+- 注意：节点不验证 Latent 可能带有的额外可选键（如 noise_mask、batch_index、type），这些由上游生成 Latent 的节点负责
+</details>
+
+
+<details>
+<summary><strong> XMarkdownSave </strong> | 📝 Markdown 保存</summary>
+
+`♾️ Xz3r0/File-Processing`
+
+Markdown 保存节点，用来把头部、正文、尾部文本组合成一个
+`.md` 文件保存到 ComfyUI 输出目录中。
+
+**这个节点是做什么的**:
+- 适合把提示词、说明文字、工作流结果、元数据摘要之类的内容
+  保存成 Markdown 文档
+- 你既可以直接在节点里手动输入文字，也可以从上游节点接收字符串
+- 头部、正文、尾部之间可以控制是否自动插入换行，避免自己手动数空行
+
+**功能**:
+- 保存 Markdown 文件到 ComfyUI 默认输出目录
+- 头部、正文、尾部都支持“输入端口优先，文本框回退”
+- 支持正文前后插入换行分隔
+- 支持自定义文件名和子文件夹
+- 支持日期时间标识符 `%Y% %m% %d% %H% %M% %S%`
+- 自动检测同名文件并追加序列号，避免覆盖旧文件
+- 路径安全防护，避免非法路径写入
+- 输出最终保存内容和相对保存路径
+
+**输入**:
+- `filename_prefix` (STRING): 文件名前缀
+- `subfolder` (STRING): 子文件夹名称，默认 `Markdown`
+- `header_input` (STRING, 可选): 头部字符串输入端口，连接时优先
+  使用它
+- `header_text` (STRING, 多行): 头部文本框内容，未连接
+  `header_input` 时使用
+- `before_main_separator` (下拉选择): 头部和正文之间的分隔方式
+  - `none`: 不插入分隔内容
+  - `newline`: 插入换行
+- `before_main_newline_count` (INT): 正文前的换行次数
+- `main_text_input` (STRING, 可选): 正文字符串输入端口，连接时优先
+  使用它
+- `text_content` (STRING, 多行): 正文文本框内容，未连接
+  `main_text_input` 时使用
+- `after_main_separator` (下拉选择): 正文和尾部之间的分隔方式
+  - `none`: 不插入分隔内容
+  - `newline`: 插入换行
+- `after_main_newline_count` (INT): 正文后的换行次数
+- `footer_input` (STRING, 可选): 尾部字符串输入端口，连接时优先
+  使用它
+- `footer_text` (STRING, 多行): 尾部文本框内容，未连接
+  `footer_input` 时使用
+
+**优先级逻辑**:
+- 头部：如果连接了 `header_input`，就使用输入端口内容；
+  否则使用 `header_text`
+- 正文：如果连接了 `main_text_input`，就使用输入端口内容；
+  否则使用 `text_content`
+- 尾部：如果连接了 `footer_input`，就使用输入端口内容；
+  否则使用 `footer_text`
+
+**输出**:
+- `content` (STRING): 最终写入 Markdown 文件的完整内容
+- `save_path` (STRING): 保存后的相对路径
+
+**使用示例**:
+```
+filename_prefix = "PromptNotes_%Y%-%m%-%d%"
+subfolder = "Markdown"
+header_text = "# 本次生成记录"
+before_main_separator = "newline"
+before_main_newline_count = 2
+text_content = "这里是正文内容"
+after_main_separator = "newline"
+after_main_newline_count = 2
+footer_text = "---\n保存完成"
+
+输出：
+content = "# 本次生成记录\n\n这里是正文内容\n\n---\n保存完成"
+save_path = "Markdown/PromptNotes_2026-03-11_00001.md"
+```
+
+**适合什么时候用**:
+- 保存提示词记录、参数说明、生成备注
+- 把 `XAnyToString` 转出来的字符串写成 Markdown 文件
+- 把多个字符串节点整理后输出成可阅读的文档
+</details>
+
+<details>
+<summary><strong> XVideoSave </strong> | 🎬 视频保存</summary>
+
+`♾️ Xz3r0/File-Processing`
+
+视频保存节点，使用 FFmpeg 将图像序列保存为视频
+
+**功能**:
+- 支持容器格式下拉菜单（默认：`MP4`）
+  - `MKV`: 优先兼容无损与音频合并场景
+  - `MP4`: 优先兼容 ComfyUI 网页端工作流元数据读取
+- H.265/HEVC 编码，yuv444p10le 像素格式
+- FPS 从视频对象自动获取 (由官方的 CreateVideo 创建视频节点设置)
+- 音频支持 (自动从视频对象获取)
+- 自定义 CRF (质量参数 0-40，0 为无损)
+- 编码预设选择 (ultrafast 到 veryslow，平衡编码速度和压缩效率)
+- 支持自定义文件名和子文件夹
+- 日期时间标识符替换 (%Y%, %m%, %d%, %H%, %M%, %S%)
+- 路径安全防护 (防止路径遍历攻击)
+- 自动添加序列号防止覆盖 (从 00001 开始)
+
+**输入**:
+- `video` (VIDEO): 视频对象 (包含图像序列、音频和帧率)
+- `filename_prefix` (STRING): 文件名前缀 (默认：`ComfyUI_%Y%-%m%-%d%_%H%-%M%-%S%`)
+- `subfolder` (STRING): 子文件夹名称 (默认：`Videos`)
+- `crf` (INT): 质量参数 (默认：`0`，范围 0-40，0 为无损，40 为最差质量)
+- `preset` (STRING): 编码预设 (默认：`medium`，可选：ultrafast, superfast, veryfast, faster, fast, medium, slow, slower, veryslow)
+- `container` (STRING): 容器格式 (默认：`MP4`，可选：MKV, MP4)
+
+**输出**:
+- 视频预览 (显示保存的视频)
+
+**FFmpeg 参数**:
+- vcodec: libx265 (H.265/HEVC 编码)
+- pix_fmt: yuv444p10le (10 位 YUV 4:4:4 采样)
+- crf: 可配置 (0=无损，40=最差质量)
+- preset: 可配置 (ultrafast 到 veryslow)
+- 容器格式：MKV 或 MP4（默认：MP4）
+</details>
+
+<details>
+<summary><strong> XWorkflowSave </strong> | 📄 JSON 工作流元数据保存</summary>
+
+`♾️ Xz3r0/File-Processing`
+
+工作流保存节点，将 ComfyUI 工作流保存为 JSON 文件（适配 `XMetadataWorkflow`），支持 3 种保存模式、自定义文件名和子文件夹
+
+**功能**:
+- 保存工作流到 ComfyUI 默认输出目录
+- 支持 3 种 JSON 保存模式：`Auto`, `Native`, `Prompt+FullWorkflow`
+- 支持自定义文件名和子文件夹
+- 日期时间标识符替换 (%Y%, %m%, %d%, %H%, %M%, %S%)
+- 路径安全防护 (防止路径遍历攻击)
+- 自动添加序列号防止覆盖 (从 00001 开始)
+- 仅支持单级子文件夹创建
+- 保存工作流元数据 (prompt 和 workflow)
+- 工作流信息字符串输出，可检查保存状态
+
+**JSON 保存模式说明**:
+
+| 模式 | 说明 | 优点 | 缺点 |
+|-----|------|------|------|
+| `Auto` (默认) | 自动模式，优先使用 `Prompt+FullWorkflow`，不可用时回退到 `Native` | 智能选择最佳模式 | 依赖网页扩展 |
+| `Native` | 使用 ComfyUI 官方后端 API 获取原生工作流格式（与官方 SaveImage 节点保存的元数据一致） | 使用官方后端 API | 缺少一些节点的元数据 |
+| `Prompt+FullWorkflow` (推荐) | 结合标准 API 的 prompt 字段和网页扩展的完整 workflow 数据 | 所有模式中最完整的工作流元数据 | 依赖网页扩展，非官方原生支持 |
+
+**注意**: `Prompt+FullWorkflow` 模式依赖 `ComfyUI.Xz3r0.XWorkflowSave` 网页扩展和 `xworkflowsave_api` 自定义 API
+
+**工作原理**:
+1. `ComfyUI.Xz3r0.XWorkflowSave` 网页扩展从 ComfyUI 前端网页捕获完整工作流元数据
+2. `xworkflowsave_api` 自定义 API 接收网页扩展传来的数据
+3. `XWorkflowSave` 节点通过 API 获取数据并保存为 JSON 文件
+
+**输入**:
+- `anything` (ANY): 任意输入类型，用于工作流连接。此输入不处理数据，仅用于将节点链接到工作流中
+- `filename_prefix` (STRING): 文件名前缀 (默认：`ComfyUI_%Y%-%m%-%d%_%H%-%M%-%S%`)
+- `subfolder` (STRING): 子文件夹名称 (默认：`Workflows`)
+- `save_mode` (下拉选择): JSON 保存模式 (默认：`Auto`，可选：Auto, Native, Prompt+FullWorkflow)
+
+**隐藏输入**:
+- `prompt` (PROMPT): 工作流提示词 (自动注入)
+- `extra_pnginfo` (EXTRA_PNGINFO): 额外元数据 (自动注入)
+
+**输出**:
+- `workflow_info` (STRING): 工作流保存信息，显示保存模式和状态
+</details>
+
+---
+
 `Workflow-Processing`
 
 <details>
@@ -436,91 +897,34 @@ suffix_separator = "comma_space"
 </details>
 
 ---
-`File-Processing`
+
+`♾️ Xz3r0/XDataHub`
 
 <details>
 <summary><strong> XAudioGet </strong> | 🎵 音频数据接收</summary>
 
-`♾️ Xz3r0/File-Processing`
+`♾️ Xz3r0/XDataHub`
 
 与 XDataHub 配套的音频数据接收节点，接收从 XDataHub 发送的音频文件并输出为 AUDIO 类型。
 
 **功能**:
-- 接收 XDataHub 通过 3 种发送方式（拖拽、滑动、多选）发送的音频数据
+- 支持 XDataHub 的 2 种数据发送方式接收音频数据
 - 在节点前端显示音频播放器和文件名
 - 使用节点 ID 和颜色作为唯一性区分
 - 清空已接收数据按钮
-- 前端组件中英文本地化显示基于 XDataHub 的语言选择
+- 前端组件的中英文本地化显示基于 ComfyUI 的界面语言选择
+    - 提供 中文 和 英文 本地化
+        - 简体中文 和 繁体中文 显示为中文本地化
+        - 其他语言显示为英文本地化
 
 **输出**:
 - `audio` (AUDIO): 从 XDataHub 接收并解码的音频对象
 </details>
 
 <details>
-<summary><strong> XAudioSave </strong> | 🎵 音频保存</summary>
-
-`♾️ Xz3r0/File-Processing`
-
-音频保存节点，支持 WAV/FLAC 无损格式保存音频，支持压缩和
-LUFS 标准化以及峰值限制
-
-**功能**:
-- 保存音频到 ComfyUI 默认输出目录
-- 输出格式下拉菜单（默认：`FLAC`）
-  - `WAV`: 无损格式 (PCM 32-bit float)
-  - `FLAC`: 无损压缩格式，支持嵌入工作流元数据
-    - `WAV` 无法嵌入工作流元数据
-- 支持多种采样率 (44.1kHz, 48kHz, 96kHz, 192kHz)
-- 可以使用压缩器 (acompressor 滤镜，三种预设：快速/平衡/缓慢)
-- 支持自定义压缩比 (1.0-20.0)
-- LUFS 音量标准化 (默认 -14.1 LUFS，可设置为 -70 禁用)
-- 可以使用峰值限制 (True Peak)
-- 支持自定义文件名和子文件夹
-- 日期时间标识符替换 (%Y%, %m%, %d%, %H%, %M%, %S%)
-- 路径安全防护 (防止路径遍历攻击)
-- 自动添加序列号防止覆盖 (从 00001 开始)
-
-**处理流程**:
-1. 使用 FFmpeg 的压缩器 acompressor 滤镜 (如果启用) :
-   - 选择预设模式 (快速/平衡/缓慢)
-   - 可选使用自定义压缩比覆盖预设值
-   - 对音频进行动态范围压缩
-2. 使用 loudnorm 滤镜 双阶段处理进行 LUFS 标准化和限制峰值 (如果启用)
-3. 最终测量音频信息验证结果
-
-**压缩预设参数说明**:
-- 阈值自适应计算：`threshold = actual_lufs + (actual_lufs - target_lufs) * 0.3 + base_offset`
-- 快速：适合语音/播客，base_offset=6dB, ratio=3:1, attack=10ms, release=50ms
-- 平衡：通用/音乐，base_offset=4dB, ratio=2:1, attack=20ms, release=250ms
-- 缓慢：适合母带/广播，base_offset=2dB, ratio=1.5:1, attack=50ms, release=500ms
-- 如果您不了解音频处理，简单来说，压缩器会让符合条件即超过音量阈值 (`threshold`) 的声音降低。选择快速预设时压缩器遇到符合的声音会反应迅速但工作时间短，适合处理音频中极短出现的声音 (比如：鼓的敲击声和双手的拍打声) 可以让其听起来不再那么尖锐。相反的，选择缓慢预设时压缩器遇到符合条件的声音反应会较慢但工作时间更长所以更适合处理持续时间更长的声音 (比如悠长的人声) 可以让其听起来更加紧凑。为了简化节点，对于阈值使用公式根据音频的响度 (LUFS) 以及压缩预设的偏移量 (`base_offset`) 来自动设置阈值
-- 压缩比 (`ratio`) 是压缩器降低声音的幅度 (比例)，压缩比越高声音被降低得越多，预设带有压缩比，可以自定义
-**峰值限制说明**:
-- 使用 True Peak 方式 (广播标准，8x 过采样，精度高) 限制音量峰值来尽可能避免削波失真
-
-**输入**:
-- `audio` (AUDIO): 音频对象 (包含波形和采样率)
-- `filename_prefix` (STRING): 文件名前缀 (默认：`ComfyUI_%Y%-%m%-%d%_%H%-%M%-%S%`)
-- `subfolder` (STRING): 子文件夹名称 (默认：`Audio`)
-- `format` (STRING): 输出格式 (默认：`FLAC`，可选：WAV, FLAC)
-- `sample_rate` (STRING): 采样率 (默认：`48000`，可选：44100, 48000, 96000, 192000)
-- `target_lufs` (FLOAT): 目标 LUFS 值 (默认：`-14.1`，范围 -70.0 到 0.0，-70 禁用)
-- `enable_peak_limiter` (BOOLEAN): 是否启用峰值限制 (默认：True)
-- `peak_limit` (FLOAT): 峰值限制值 (默认：`-1.1`，范围 -6.0 到 0.0)
-- `enable_compression` (BOOLEAN): 是否启用压缩 (默认：False)
-- `compression_mode` (STRING): 压缩预设模式 (默认：`Balanced`，可选：Fast, Balanced, Slow)
-- `use_custom_ratio` (BOOLEAN): 是否使用自定义压缩比 (默认：False)
-- `custom_ratio` (FLOAT): 自定义压缩比 (默认：`2.0`，范围 1.0 到 20.0)
-
-**输出**:
-- `processed_audio` (AUDIO): 处理后的音频 (重采样、压缩、LUFS 标准化、峰值限制)
-- `save_path` (STRING): 保存的相对路径
-</details>
-
-<details>
 <summary><strong> XDataSave </strong> | 💾 文本历史数据保存</summary>
 
-`♾️ Xz3r0/File-Processing`
+`♾️ Xz3r0/XDataHub`
 
 接收 `xdata_seed` 或 `xdata_string` 类型数据并保存到本地 SQLite 数据库文件，可在 XDataHub 的历史标签页中查看。
 
@@ -560,18 +964,23 @@ LUFS 标准化以及峰值限制
 <details>
 <summary><strong> XImageGet </strong> | 🖼️ 图片数据接收</summary>
 
-`♾️ Xz3r0/File-Processing`
+`♾️ Xz3r0/XDataHub`
 
 与 XDataHub 配套的图片数据接收节点，接收从 XDataHub 发送的图片文件并输出为 IMAGE 和 MASK 类型。
 
 **功能**:
-- 接收 XDataHub 通过 3 种发送方式（拖拽、滑动、多选）发送的图片数据
+- 支持 XDataHub 的 2 种数据发送方式接收图片数据
 - 在节点前端显示图片内容和文件名
-- 编辑遮罩按钮：调用 ComfyUI 原生遮罩编辑工具（MaskEditor）
+- 编辑遮罩 功能按钮
+    - 使用专用 XMaskEditor 遮罩编辑工具
+    - 遮罩文件保存在 `input\clipspace` 与官方一致
 - 占位黑图输出开关：开启后无图片数据时使用 1×1 像素黑色图片作为输出而非空值
 - 使用节点 ID 和颜色作为唯一性区分
 - 清空已接收数据按钮
-- 前端组件中英文本地化显示基于 XDataHub 的语言选择
+- 前端组件的中英文本地化显示基于 ComfyUI 的界面语言选择
+    - 提供 中文 和 英文 本地化
+        - 简体中文 和 繁体中文 显示为中文本地化
+        - 其他语言显示为英文本地化
 
 **输入**:
 - `output_placeholder` (BOOLEAN): 无图片时输出占位黑图（默认：`Disabled`）
@@ -582,230 +991,9 @@ LUFS 标准化以及峰值限制
 </details>
 
 <details>
-<summary><strong> XImageResize </strong> | 🔎 图像缩放</summary>
-
-`♾️ Xz3r0/File-Processing`
-
-全自动图像缩放节点，支持智能图像缩放功能
-
-**功能**:
-- 自动识别横屏/竖屏/正方形
-- 按长边或短边缩放（可切换）
-- 按百万像素缩放（精确控制输出像素数）
-- 按条件缩放（总是 / 仅图像大于目标时 / 仅图像小于目标时）
-- 保持原始宽高比，永不变形
-- 整除调整功能 - 使分辨率可被指定整数整除
-- 分辨率偏移功能 - 在最终分辨率上添加偏移值
-- 支持批量图像处理（图片序列）
-- 带进度条显示
-- 支持多种插值算法（双线性/双三次/最近邻/区域/Lanczos）
-
-**输入**:
-- `images` (IMAGE): 输入图像张量
-- `scale_mode` (下拉选择): 插值算法
-  - `Nearest-exact`: 精确最近邻插值（速度最快）
-  - `Bilinear`: 双线性插值（速度快，质量中等）
-  - `Area`: 区域插值（适合缩小，质量好）
-  - `Bicubic`: 双三次插值（速度中等，质量高）
-  - `Lanczos`: Lanczos 插值（速度较慢，质量最高）
-- `edge_mode` (下拉选择): 缩放基准
-  - `Long`: 以长边为基准（横屏的宽，竖屏的高）
-  - `Short`: 以短边为基准（横屏的高，竖屏的宽）
-  - `Megapixels`: 以百万像素为基准（忽略 目标边长 `target_edge`）
-  - `Scale Multiplier`: 以缩放倍率为基准（忽略 目标边长 `target_edge`）
-- `resize_condition` (下拉选择): 缩放触发条件
-  - `Always`: 总是缩放
-  - `Only if Larger`: 仅当图像大于目标时缩放
-  - `Only if Smaller`: 仅当图像小于目标时缩放
-- `target_edge` (INT): 目标边长（范围 64-8192，步进为 1，可精确设置）
-- `megapixels` (FLOAT): 百万像素数（范围 0.1-100，默认 1.0，仅在 Megapixels 模式下使用）
-- `scale_multiplier` (FLOAT): 缩放倍率（范围 0.1-10）
-- `divisible` (INT): 整除数（默认：16，范围 1-128）
-- `divisible_mode` (下拉选择): 取整方式（默认：Disabled）
-  - `Disabled`: 禁用整除调整
-  - `Nearest`: 取最接近的倍数
-  - `Up`: 向上取整
-  - `Down`: 向下取整
-- `width_offset` (INT): 宽度偏移（范围 -128 到 128）
-- `height_offset` (INT): 高度偏移（范围 -128 到 128）
-- `resize_setting_in` (RESIZE_SETTING, 可选): 上游 `XImageResize` 节点传递来的缩放设置参数包，连接后可使用上游传递的所有缩放设置参数
-- `use_passed_settings` (BOOLEAN): 是否使用上游传递的缩放设置参数（默认：`Enabled`，关闭后忽略上游传递，继续使用自身参数）
-- `output_resize_settings` (BOOLEAN): 是否向下游继续传递缩放设置参数（默认：`Enabled`，关闭后 `resize_setting_out` 输出为空值 `None`）
-
-**输出**:
-- `Processed_Images` (IMAGE): 缩放后的图像
-- `width` (INT): 输出分辨率宽度
-- `height` (INT): 输出分辨率高度
-- `resize_setting_out` (RESIZE_SETTING): 向下游 `XImageResize` 节点传递的缩放设置参数包（当 `output_resize_settings` 关闭时输出为空值 `None`）
-
-**使用示例**:
-```
-# 示例 1: 横屏图片按长边缩放
-输入：1920x1080, edge_mode="Long", target_edge=1280
-输出：1280x720
-
-# 示例 2: 竖屏图片按长边缩放
-输入：1080x1920, edge_mode="Long", target_edge=1280
-输出：720x1280
-
-# 示例 3: 按短边缩放
-输入：1920x1080, edge_mode="Short", target_edge=720
-输出：1280x720
-
-# 示例 4: 百万像素模式（精确控制）
-输入：1920x1080 (2.07MP), edge_mode="Megapixels", megapixels=1.0
-输出：1334x750 (1.0MP)
-
-# 示例 6: 带整除调整
-输入：1920x1080, target_edge=1280, divisible=16, divisible_mode="Up"
-输出：1280x720
-
-# 示例 7: 带分辨率偏移（+1）
-输入：1920x1080, target_edge=1280, width_offset=1, height_offset=1
-输出：1281x721
-
-# 示例 8: 倍率模式（放大 2 倍）
-输入：1024x1024, edge_mode="Scale Multiplier", scale_multiplier=2.0
-输出：2048x2048
-
-# 示例 9: 条件缩放（仅当图像大于目标时）
-输入：1024x768, edge_mode="Long", target_edge=1280, resize_condition="Only if Larger"
-输出：1024x768（不按比例缩放；若启用整除或偏移，仍会继续应用）
-```
-
-**注意事项**:
-- 节点自动保持原始宽高比，不会导致图像变形
-- `edge_mode="Megapixels"` 或 `"Scale Multiplier"` 时 `target_edge` 参数被忽略
-- `edge_mode="Scale Multiplier"` 时，使用 `scale_multiplier` 作为缩放倍率
-- `resize_condition` 缩放条件仅作用于 `Long` / `Short` / `Megapixels` 长边/短边/百万像素 模式
-- `edge_mode="Scale Multiplier"` 缩放倍率模式时会忽略 `resize_condition` 缩放条件
-- 当条件不满足时，会跳过缩放，但整除与偏移仍会继续执行
-- 整除调整在尺寸计算之后应用
-- 分辨率偏移在整除调整之后应用
-- `edge_mode="Megapixels"` 时必须设置 `megapixels > 0`
-- `edge_mode="Scale Multiplier"` 时必须设置 `scale_multiplier > 0`
-- 偏移值范围：-128 到 128，确保最终分辨率 ≥ 1
-- 节点只处理图像缩放；如需处理遮罩，请使用官方的遮罩分离/合并相关节点组合工作流
-
-**批处理限制说明**:
-- 批处理按整批统一目标尺寸计算和缩放（与官方缩放节点风格一致）
-</details>
-
-<details>
-<summary><strong> XImageSave </strong> | 🖼️ 图像保存</summary>
-
-`♾️ Xz3r0/File-Processing`
-
-图像保存节点，支持自定义文件名和子文件夹管理，支持图像和遮罩保存
-
-**功能**:
-- 支持保存图像（IMAGE）和遮罩（MASK），输入端口同时兼容两种类型
-- 支持自定义文件名和子文件夹
-- 日期时间标识符替换 (%Y%, %m%, %d%, %H%, %M%, %S%)
-- 路径安全防护 (防止路径遍历攻击)
-- 自动添加序列号防止覆盖 (从 00001 开始)
-- 批量图像保存支持
-- PNG 压缩级别可调节 (0-9)
-- 元数据保存 (工作流提示词、种子值、模型信息等)
-- `enable_preview` 开关可控制节点预览图是否显示
-
-**输入**:
-- `image_or_mask` (IMAGE/MASK): 输入图像或遮罩张量
-- `filename_prefix` (STRING): 文件名前缀
-- `subfolder` (STRING): 子文件夹名称
-- `compression_level` (INT): PNG 压缩级别 (0-9，0=无压缩，9=最大压缩)
-- `enable_preview` (BOOLEAN): 启用预览 (默认：`Enabled`，关闭后节点不显示预览图)
-
-**隐藏输入**:
-- `prompt` (PROMPT): 工作流提示词 (自动注入)
-- `extra_pnginfo` (EXTRA_PNGINFO): 额外元数据 (自动注入)
-
-**输出**:
-- `image_or_mask` (IMAGE/MASK): 原始图像或遮罩 (透传)
-- `save_path` (STRING): 保存的相对路径
-</details>
-
-<details>
-<summary><strong> XLatentLoad </strong> | 📥 Latent 加载</summary>
-
-`♾️ Xz3r0/File-Processing`
-
-Latent 加载节点，支持从输入端口或文件加载 Latent
-
-**功能**:
-- 支持从上游节点输入 Latent (优先级最高)
-- 支持从下拉菜单选择 Latent 文件
-- 自动扫描 ComfyUI 默认输出目录及其子文件夹中的.latent 文件
-- 文件存在性检查和错误提示
-- 支持 Latent 格式版本自动检测
-- 输出标准 Latent 格式字典
-- Latent 基础验证：验证获取或加载的 Latent 是否符合 ComfyUI 规范
-
-**输入**:
-- `latent_input` (LATENT, 可选): 从上游节点接收的 Latent
-- `latent_file` (STRING, 下拉选择): 从下拉菜单选择 Latent 文件
-
-**输出**:
-- `latent` (LATENT): Latent 字典
-
-**优先级说明**:
-1. 如果输入端口有 Latent，直接返回输入的 Latent
-2. 如果输入端口为 None，则从下拉菜单选择的文件加载 Latent
-3. 如果输入端口为 None 且文件不存在，弹出错误提示
-
-**Latent 基础验证说明**:
-- 类型验证：必须是字典 (dict)
-- 键验证：必须包含 "samples" 键
-- 张量验证：samples 必须是 torch.Tensor
-- 维度验证：samples 必须是 4D [B,C,H,W] 或 5D [B,C,T,H,W]
-- 兼容：图像、音频、3D、视频、Inpaint、批量处理等所有 ComfyUI 标准 4D 或 5D 的 Latent 类型
-- 注意：节点不验证 Latent 可能带有的额外可选键（如 noise_mask、batch_index、type），这些由上游生成 Latent 的节点负责
-</details>
-
-<details>
-<summary><strong> XLatentSave </strong> | 📤 Latent 保存</summary>
-
-`♾️ Xz3r0/File-Processing`
-
-Latent 保存节点，支持自定义文件名和元数据保存
-
-**功能**:
-- 保存 Latent 到 ComfyUI 默认输出目录
-- 输出 Latent 端口可以传递到其他节点
-- 支持自定义文件名和子文件夹
-- 支持日期时间标识符 (%Y%, %m%, %d%, %H%, %M%, %S%)
-- 自动检测同名文件并添加序列号 (从 00001 开始)
-- 仅支持单级子文件夹创建
-- 安全防护 (防止路径遍历攻击)
-- 支持元数据保存 (工作流提示词、种子值、模型信息等)
-- Latent 基础验证：验证获取的 Latent 是否符合 ComfyUI 规范
-
-**输入**:
-- `latent` (LATENT): 输入 Latent 张量
-- `filename_prefix` (STRING): 文件名前缀
-- `subfolder` (STRING): 子文件夹名称
-
-**隐藏输入**:
-- `prompt` (PROMPT): 工作流提示词 (自动注入)
-- `extra_pnginfo` (EXTRA_PNGINFO): 额外元数据 (自动注入)
-
-**输出**:
-- `latent` (LATENT): 原始 Latent (透传)
-- `save_path` (STRING): 保存的相对路径
-
-**Latent 基础验证说明**:
-- 类型验证：必须是字典 (dict)
-- 键验证：必须包含 "samples" 键
-- 张量验证：samples 必须是 torch.Tensor
-- 维度验证：samples 必须是 4D [B,C,H,W] 或 5D [B,C,T,H,W]
-- 兼容：图像、音频、3D、视频、Inpaint、批量处理等所有 ComfyUI 标准 4D 或 5D 的 Latent 类型
-- 注意：节点不验证 Latent 可能带有的额外可选键（如 noise_mask、batch_index、type），这些由上游生成 Latent 的节点负责
-</details>
-
-<details>
 <summary><strong> XLoraGet </strong> | 🧬 Lora 数据接收与加载</summary>
 
-`♾️ Xz3r0/File-Processing`
+`♾️ Xz3r0/XDataHub`
 
 与 XDataHub 配套的 Lora 数据接收和加载节点，支持多条 Lora 按列表顺序加载，并提供触发词汇总输出。
 
@@ -835,101 +1023,21 @@ Latent 保存节点，支持自定义文件名和元数据保存
 </details>
 
 <details>
-<summary><strong> XMarkdownSave </strong> | 📝 Markdown 保存</summary>
-
-`♾️ Xz3r0/File-Processing`
-
-Markdown 保存节点，用来把头部、正文、尾部文本组合成一个
-`.md` 文件保存到 ComfyUI 输出目录中。
-
-**这个节点是做什么的**:
-- 适合把提示词、说明文字、工作流结果、元数据摘要之类的内容
-  保存成 Markdown 文档
-- 你既可以直接在节点里手动输入文字，也可以从上游节点接收字符串
-- 头部、正文、尾部之间可以控制是否自动插入换行，避免自己手动数空行
-
-**功能**:
-- 保存 Markdown 文件到 ComfyUI 默认输出目录
-- 头部、正文、尾部都支持“输入端口优先，文本框回退”
-- 支持正文前后插入换行分隔
-- 支持自定义文件名和子文件夹
-- 支持日期时间标识符 `%Y% %m% %d% %H% %M% %S%`
-- 自动检测同名文件并追加序列号，避免覆盖旧文件
-- 路径安全防护，避免非法路径写入
-- 输出最终保存内容和相对保存路径
-
-**输入**:
-- `filename_prefix` (STRING): 文件名前缀
-- `subfolder` (STRING): 子文件夹名称，默认 `Markdown`
-- `header_input` (STRING, 可选): 头部字符串输入端口，连接时优先
-  使用它
-- `header_text` (STRING, 多行): 头部文本框内容，未连接
-  `header_input` 时使用
-- `before_main_separator` (下拉选择): 头部和正文之间的分隔方式
-  - `none`: 不插入分隔内容
-  - `newline`: 插入换行
-- `before_main_newline_count` (INT): 正文前的换行次数
-- `main_text_input` (STRING, 可选): 正文字符串输入端口，连接时优先
-  使用它
-- `text_content` (STRING, 多行): 正文文本框内容，未连接
-  `main_text_input` 时使用
-- `after_main_separator` (下拉选择): 正文和尾部之间的分隔方式
-  - `none`: 不插入分隔内容
-  - `newline`: 插入换行
-- `after_main_newline_count` (INT): 正文后的换行次数
-- `footer_input` (STRING, 可选): 尾部字符串输入端口，连接时优先
-  使用它
-- `footer_text` (STRING, 多行): 尾部文本框内容，未连接
-  `footer_input` 时使用
-
-**优先级逻辑**:
-- 头部：如果连接了 `header_input`，就使用输入端口内容；
-  否则使用 `header_text`
-- 正文：如果连接了 `main_text_input`，就使用输入端口内容；
-  否则使用 `text_content`
-- 尾部：如果连接了 `footer_input`，就使用输入端口内容；
-  否则使用 `footer_text`
-
-**输出**:
-- `content` (STRING): 最终写入 Markdown 文件的完整内容
-- `save_path` (STRING): 保存后的相对路径
-
-**使用示例**:
-```
-filename_prefix = "PromptNotes_%Y%-%m%-%d%"
-subfolder = "Markdown"
-header_text = "# 本次生成记录"
-before_main_separator = "newline"
-before_main_newline_count = 2
-text_content = "这里是正文内容"
-after_main_separator = "newline"
-after_main_newline_count = 2
-footer_text = "---\n保存完成"
-
-输出：
-content = "# 本次生成记录\n\n这里是正文内容\n\n---\n保存完成"
-save_path = "Markdown/PromptNotes_2026-03-11_00001.md"
-```
-
-**适合什么时候用**:
-- 保存提示词记录、参数说明、生成备注
-- 把 `XAnyToString` 转出来的字符串写成 Markdown 文件
-- 把多个字符串节点整理后输出成可阅读的文档
-</details>
-
-<details>
 <summary><strong> XStringGet </strong> | 📝 文本数据接收</summary>
 
-`♾️ Xz3r0/File-Processing`
+`♾️ Xz3r0/XDataHub`
 
 与 XDataHub 配套的文本数据接收节点，接收从 XDataHub 发送的历史记录文本并分别输出正文内容和头部信息。
 
 **功能**:
-- 接收 XDataHub 通过 3 种发送方式（拖拽、滑动、多选）发送的文本数据
+- 支持 XDataHub 的 2 种数据发送方式接收文本数据
 - 在节点前端显示正文内容和额外头部信息
 - 使用节点 ID 和颜色作为唯一性区分
 - 清空已接收数据按钮
-- 前端组件中英文本地化显示基于 XDataHub 的语言选择
+- 前端组件的中英文本地化显示基于 ComfyUI 的界面语言选择
+    - 提供 中文 和 英文 本地化
+        - 简体中文 和 繁体中文 显示为中文本地化
+        - 其他语言显示为英文本地化
 
 **输出**:
 - `Content` (STRING): 接收的主要文本内容
@@ -939,104 +1047,20 @@ save_path = "Markdown/PromptNotes_2026-03-11_00001.md"
 <details>
 <summary><strong> XVideoGet </strong> | 🎞️ 视频数据接收</summary>
 
-`♾️ Xz3r0/File-Processing`
+`♾️ Xz3r0/XDataHub`
 
 与 XDataHub 配套的视频数据接收节点，接收从 XDataHub 发送的视频文件并输出为 VIDEO 类型。
 
 **功能**:
-- 接收 XDataHub 通过 3 种发送方式（拖拽、滑动、多选）发送的视频数据
+- 支持 XDataHub 的 2 种数据发送方式接收视频数据
 - 在节点前端显示视频播放器和文件名
 - 使用节点 ID 和颜色作为唯一性区分
 - 清空已接收数据按钮
-- 前端组件中英文本地化显示基于 XDataHub 的语言选择
+- 前端组件的中英文本地化显示基于 ComfyUI 的界面语言选择
+    - 提供 中文 和 英文 本地化
+        - 简体中文 和 繁体中文 显示为中文本地化
+        - 其他语言显示为英文本地化
 
 **输出**:
 - `video` (VIDEO): 从 XDataHub 接收的视频对象
-</details>
-
-<details>
-<summary><strong> XVideoSave </strong> | 🎬 视频保存</summary>
-
-`♾️ Xz3r0/File-Processing`
-
-视频保存节点，使用 FFmpeg 将图像序列保存为视频
-
-**功能**:
-- 支持容器格式下拉菜单（默认：`MP4`）
-  - `MKV`: 优先兼容无损与音频合并场景
-  - `MP4`: 优先兼容 ComfyUI 网页端工作流元数据读取
-- H.265/HEVC 编码，yuv444p10le 像素格式
-- FPS 从视频对象自动获取 (由官方的 CreateVideo 创建视频节点设置)
-- 音频支持 (自动从视频对象获取)
-- 自定义 CRF (质量参数 0-40，0 为无损)
-- 编码预设选择 (ultrafast 到 veryslow，平衡编码速度和压缩效率)
-- 支持自定义文件名和子文件夹
-- 日期时间标识符替换 (%Y%, %m%, %d%, %H%, %M%, %S%)
-- 路径安全防护 (防止路径遍历攻击)
-- 自动添加序列号防止覆盖 (从 00001 开始)
-
-**输入**:
-- `video` (VIDEO): 视频对象 (包含图像序列、音频和帧率)
-- `filename_prefix` (STRING): 文件名前缀 (默认：`ComfyUI_%Y%-%m%-%d%_%H%-%M%-%S%`)
-- `subfolder` (STRING): 子文件夹名称 (默认：`Videos`)
-- `crf` (INT): 质量参数 (默认：`0`，范围 0-40，0 为无损，40 为最差质量)
-- `preset` (STRING): 编码预设 (默认：`medium`，可选：ultrafast, superfast, veryfast, faster, fast, medium, slow, slower, veryslow)
-- `container` (STRING): 容器格式 (默认：`MP4`，可选：MKV, MP4)
-
-**输出**:
-- 视频预览 (显示保存的视频)
-
-**FFmpeg 参数**:
-- vcodec: libx265 (H.265/HEVC 编码)
-- pix_fmt: yuv444p10le (10 位 YUV 4:4:4 采样)
-- crf: 可配置 (0=无损，40=最差质量)
-- preset: 可配置 (ultrafast 到 veryslow)
-- 容器格式：MKV 或 MP4（默认：MP4）
-</details>
-
-<details>
-<summary><strong> XWorkflowSave </strong> | 📄 JSON 工作流元数据保存</summary>
-
-`♾️ Xz3r0/File-Processing`
-
-工作流保存节点，将 ComfyUI 工作流保存为 JSON 文件（适配 `XMetadataWorkflow`），支持 3 种保存模式、自定义文件名和子文件夹
-
-**功能**:
-- 保存工作流到 ComfyUI 默认输出目录
-- 支持 3 种 JSON 保存模式：`Auto`, `Native`, `Prompt+FullWorkflow`
-- 支持自定义文件名和子文件夹
-- 日期时间标识符替换 (%Y%, %m%, %d%, %H%, %M%, %S%)
-- 路径安全防护 (防止路径遍历攻击)
-- 自动添加序列号防止覆盖 (从 00001 开始)
-- 仅支持单级子文件夹创建
-- 保存工作流元数据 (prompt 和 workflow)
-- 工作流信息字符串输出，可检查保存状态
-
-**JSON 保存模式说明**:
-
-| 模式 | 说明 | 优点 | 缺点 |
-|-----|------|------|------|
-| `Auto` (默认) | 自动模式，优先使用 `Prompt+FullWorkflow`，不可用时回退到 `Native` | 智能选择最佳模式 | 依赖网页扩展 |
-| `Native` | 使用 ComfyUI 官方后端 API 获取原生工作流格式（与官方 SaveImage 节点保存的元数据一致） | 使用官方后端 API | 缺少一些节点的元数据 |
-| `Prompt+FullWorkflow` (推荐) | 结合标准 API 的 prompt 字段和网页扩展的完整 workflow 数据 | 所有模式中最完整的工作流元数据 | 依赖网页扩展，非官方原生支持 |
-
-**注意**: `Prompt+FullWorkflow` 模式依赖 `ComfyUI.Xz3r0.XWorkflowSave` 网页扩展和 `xworkflowsave_api` 自定义 API
-
-**工作原理**:
-1. `ComfyUI.Xz3r0.XWorkflowSave` 网页扩展从 ComfyUI 前端网页捕获完整工作流元数据
-2. `xworkflowsave_api` 自定义 API 接收网页扩展传来的数据
-3. `XWorkflowSave` 节点通过 API 获取数据并保存为 JSON 文件
-
-**输入**:
-- `anything` (ANY): 任意输入类型，用于工作流连接。此输入不处理数据，仅用于将节点链接到工作流中
-- `filename_prefix` (STRING): 文件名前缀 (默认：`ComfyUI_%Y%-%m%-%d%_%H%-%M%-%S%`)
-- `subfolder` (STRING): 子文件夹名称 (默认：`Workflows`)
-- `save_mode` (下拉选择): JSON 保存模式 (默认：`Auto`，可选：Auto, Native, Prompt+FullWorkflow)
-
-**隐藏输入**:
-- `prompt` (PROMPT): 工作流提示词 (自动注入)
-- `extra_pnginfo` (EXTRA_PNGINFO): 额外元数据 (自动注入)
-
-**输出**:
-- `workflow_info` (STRING): 工作流保存信息，显示保存模式和状态
 </details>
