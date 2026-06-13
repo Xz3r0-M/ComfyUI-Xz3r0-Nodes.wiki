@@ -29,6 +29,8 @@ XDataHub 是 ComfyUI 网页界面的独立浮动窗口数据中心，支持预�
   - 打开数据库文件夹（调用系统文件管理器打开数据库存放地址）
     - 配置文件（.json）和数据库文件（.db）保存在 `custom_nodes\ComfyUI-Xz3r0-Nodes\XDataSaved`
 - 设置（面板）
+- 上、下页
+- 页跳转（输入）
 
 **标签页**:
 - 图片：从 ComfyUI `input`/`output` 以及 自定义文件夹中读取
