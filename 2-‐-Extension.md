@@ -53,7 +53,10 @@ XDataHub 是 ComfyUI 网页界面的独立浮动窗口数据中心，支持预�
 
 **数据发送方式（2 种）**:
 - 鼠标左键按住拖拽列表中的文件数据卡片到配套节点的窗口（推荐）
+https://github.com/user-attachments/assets/7df6ccab-7372-402f-b247-c4984ad9f2ce
+
 - 选择发送（从「发送」窗口中选择目标节点）
+https://github.com/user-attachments/assets/5f99963e-4139-47c7-82f3-26055770d71d
 
 **Lora 编辑功能**:
 - 备注、模型强度、Clip 强度、触发词
