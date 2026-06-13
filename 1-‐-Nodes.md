@@ -1052,6 +1052,7 @@ suffix_separator = "comma_space"
 - 在节点前端显示图片内容和文件名
 - 编辑遮罩 功能按钮
     - 使用专用 XMaskEditor 遮罩编辑工具
+        - <img src="https://github.com/Xz3r0-M/Xz3r0/blob/main/XME.png" alt="XMaskEditor" width="600">
     - 遮罩文件保存在 `input\clipspace` 与官方一致
 - 占位黑图输出开关：开启后无图片数据时使用 1×1 像素黑色图片作为输出而非空值
 - 使用节点 ID 和颜色作为唯一性区分
