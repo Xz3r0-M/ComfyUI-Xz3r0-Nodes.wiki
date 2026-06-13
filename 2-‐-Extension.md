@@ -12,9 +12,10 @@ XDataHub 是 ComfyUI 网页界面的独立浮动窗口数据中心，支持预�
 - 点击 ComfyUI 网页界面顶部栏执行按钮左侧的粉红色 ♾️ 按钮（或按默认快捷键 `Alt + X`）
 <img src="https://raw.githubusercontent.com/Xz3r0-M/Xz3r0/refs/heads/main/bl.png" alt="Button" width="500">
 
-**首次使用或更新列表文件**:
-- 点击 XDataHub 窗口顶部的 `🔁` 刷新按钮来更新数据库
-  - 刷新按钮属于增量更新文件信息，并非完全刷新所有文件
+**首次使用或刷新文件视图列表**:
+- 点击 XDataHub 窗口顶部的 `🔁` 刷新按钮来更新（文件数据库）
+  - 刷新按钮属于增量方式刷新，并非完全对所有文件重新建立数据信息
+
 
 **配套节点**:
 | 数据类型 | 接收节点 |
