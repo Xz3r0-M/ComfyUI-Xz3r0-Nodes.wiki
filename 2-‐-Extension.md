@@ -65,7 +65,12 @@ https://github.com/user-attachments/assets/5f99963e-4139-47c7-82f3-26055770d71d
 - 支持从同目录中已存在的 `metadata.json`（ComfyUI-Lora-Manager）导入触发词
 
 **XDataHub 控制面板内设置**:
-- 浅色/深色 主题模式切换
+- 主题模式切换
+  - 浅色
+  - 深色
+  - 跟随 ComfyUI（v2.5.0 新增）
+    - 大体上配色接近 ComfyUI，让 XDataHub 以及相关配套节点与 ComfyUI 视觉上更加统一
+    - 某些组件的颜色不完全准确一致，因为组件和颜色变量太多
 - 启动时显示 XDataHub
 - XDataHub 快捷键（默认 `Alt + X`）
 - 默认打开布局
@@ -109,7 +114,9 @@ https://github.com/user-attachments/assets/5f99963e-4139-47c7-82f3-26055770d71d
 **ComfyUI 设置面板中的设置**:
 - 将 ♾️ XDataHub 置于 ComfyUI 界面组件之下
   - 会被 ComfyUI 网页界面组件遮盖，请谨慎开启
-- 启用 ♾️ XDataHub（按钮）
+- 启用 ♾️ XDataHub（v2.5.0：拆分为 2 个独立开关）
+  - 是否启用 XDataHub
+  - 入口按钮显示（顶部栏 ♾️ 按钮）
 
 **其他功能**:
 - 自动和轮询检测工作流是否正在执行以进入文件仅读取模式
