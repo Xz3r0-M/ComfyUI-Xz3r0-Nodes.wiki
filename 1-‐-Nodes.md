@@ -66,118 +66,6 @@ LUFS 标准化以及峰值限制
 - `save_path` (STRING): 保存的相对路径
 </details>
 
-
-
-<details>
-<summary><strong> XImageResize </strong> | 🔎 图像缩放</summary>
-
-`♾️ Xz3r0/File-Processing`
-
-全自动图像缩放节点，支持智能图像缩放功能
-
-**功能**:
-- 自动识别横屏/竖屏/正方形
-- 按长边或短边缩放（可切换）
-- 按百万像素缩放（精确控制输出像素数）
-- 按条件缩放（总是 / 仅图像大于目标时 / 仅图像小于目标时）
-- 保持原始宽高比，永不变形
-- 整除调整功能 - 使分辨率可被指定整数整除
-- 分辨率偏移功能 - 在最终分辨率上添加偏移值
-- 支持批量图像处理（图片序列）
-- 带进度条显示
-- 支持多种插值算法（双线性/双三次/最近邻/区域/Lanczos）
-
-**输入**:
-- `images` (IMAGE): 输入图像张量
-- `scale_mode` (下拉选择): 插值算法
-  - `Nearest-exact`: 精确最近邻插值（速度最快）
-  - `Bilinear`: 双线性插值（速度快，质量中等）
-  - `Area`: 区域插值（适合缩小，质量好）
-  - `Bicubic`: 双三次插值（速度中等，质量高）
-  - `Lanczos`: Lanczos 插值（速度较慢，质量最高）
-- `edge_mode` (下拉选择): 缩放基准
-  - `Long`: 以长边为基准（横屏的宽，竖屏的高）
-  - `Short`: 以短边为基准（横屏的高，竖屏的宽）
-  - `Megapixels`: 以百万像素为基准（忽略 目标边长 `target_edge`）
-  - `Scale Multiplier`: 以缩放倍率为基准（忽略 目标边长 `target_edge`）
-- `resize_condition` (下拉选择): 缩放触发条件
-  - `Always`: 总是缩放
-  - `Only if Larger`: 仅当图像大于目标时缩放
-  - `Only if Smaller`: 仅当图像小于目标时缩放
-- `target_edge` (INT): 目标边长（范围 64-8192，步进为 1，可精确设置）
-- `megapixels` (FLOAT): 百万像素数（范围 0.1-100，默认 1.0，仅在 Megapixels 模式下使用）
-- `scale_multiplier` (FLOAT): 缩放倍率（范围 0.1-10）
-- `divisible` (INT): 整除数（默认：16，范围 1-128）
-- `divisible_mode` (下拉选择): 取整方式（默认：Disabled）
-  - `Disabled`: 禁用整除调整
-  - `Nearest`: 取最接近的倍数
-  - `Up`: 向上取整
-  - `Down`: 向下取整
-- `width_offset` (INT): 宽度偏移（范围 -128 到 128）
-- `height_offset` (INT): 高度偏移（范围 -128 到 128）
-- `resize_setting_in` (RESIZE_SETTING, 可选): 上游 `XImageResize` 节点传递来的缩放设置参数包，连接后可使用上游传递的所有缩放设置参数
-- `use_passed_settings` (BOOLEAN): 是否使用上游传递的缩放设置参数（默认：`Enabled`，关闭后忽略上游传递，继续使用自身参数）
-- `output_resize_settings` (BOOLEAN): 是否向下游继续传递缩放设置参数（默认：`Enabled`，关闭后 `resize_setting_out` 输出为空值 `None`）
-
-**输出**:
-- `Processed_Images` (IMAGE): 缩放后的图像
-- `width` (INT): 输出分辨率宽度
-- `height` (INT): 输出分辨率高度
-- `resize_setting_out` (RESIZE_SETTING): 向下游 `XImageResize` 节点传递的缩放设置参数包（当 `output_resize_settings` 关闭时输出为空值 `None`）
-
-**使用示例**:
-```
-# 示例 1: 横屏图片按长边缩放
-输入：1920x1080, edge_mode="Long", target_edge=1280
-输出：1280x720
-
-# 示例 2: 竖屏图片按长边缩放
-输入：1080x1920, edge_mode="Long", target_edge=1280
-输出：720x1280
-
-# 示例 3: 按短边缩放
-输入：1920x1080, edge_mode="Short", target_edge=720
-输出：1280x720
-
-# 示例 4: 百万像素模式（精确控制）
-输入：1920x1080 (2.07MP), edge_mode="Megapixels", megapixels=1.0
-输出：1334x750 (1.0MP)
-
-# 示例 6: 带整除调整
-输入：1920x1080, target_edge=1280, divisible=16, divisible_mode="Up"
-输出：1280x720
-
-# 示例 7: 带分辨率偏移（+1）
-输入：1920x1080, target_edge=1280, width_offset=1, height_offset=1
-输出：1281x721
-
-# 示例 8: 倍率模式（放大 2 倍）
-输入：1024x1024, edge_mode="Scale Multiplier", scale_multiplier=2.0
-输出：2048x2048
-
-# 示例 9: 条件缩放（仅当图像大于目标时）
-输入：1024x768, edge_mode="Long", target_edge=1280, resize_condition="Only if Larger"
-输出：1024x768（不按比例缩放；若启用整除或偏移，仍会继续应用）
-```
-
-**注意事项**:
-- 节点自动保持原始宽高比，不会导致图像变形
-- `edge_mode="Megapixels"` 或 `"Scale Multiplier"` 时 `target_edge` 参数被忽略
-- `edge_mode="Scale Multiplier"` 时，使用 `scale_multiplier` 作为缩放倍率
-- `resize_condition` 缩放条件仅作用于 `Long` / `Short` / `Megapixels` 长边/短边/百万像素 模式
-- `edge_mode="Scale Multiplier"` 缩放倍率模式时会忽略 `resize_condition` 缩放条件
-- 当条件不满足时，会跳过缩放，但整除与偏移仍会继续执行
-- 整除调整在尺寸计算之后应用
-- 分辨率偏移在整除调整之后应用
-- `edge_mode="Megapixels"` 时必须设置 `megapixels > 0`
-- `edge_mode="Scale Multiplier"` 时必须设置 `scale_multiplier > 0`
-- 偏移值范围：-128 到 128，确保最终分辨率 ≥ 1
-- 节点只处理图像缩放；如需处理遮罩，请使用官方的遮罩分离/合并相关节点组合工作流
-
-**批处理限制说明**:
-- 批处理按整批统一目标尺寸计算和缩放（与官方缩放节点风格一致）
-</details>
-
 <details>
 <summary><strong> XImageSave </strong> | 🖼️ 图像保存</summary>
 
@@ -667,6 +555,116 @@ suffix="_v1"
 - 对比画布中两张图片以较小尺寸为基准，保证两张图都可完整显示
 - 此节点的后端不缩放图像张量本身，仅用于保存对比预览图，透传的张量为原始数据
 
+</details>
+
+<details>
+<summary><strong> XImageResize </strong> | 🔎 图像缩放</summary>
+
+`♾️ Xz3r0/File-Processing`
+
+全自动图像缩放节点，支持智能图像缩放功能
+
+**功能**:
+- 自动识别横屏/竖屏/正方形
+- 按长边或短边缩放（可切换）
+- 按百万像素缩放（精确控制输出像素数）
+- 按条件缩放（总是 / 仅图像大于目标时 / 仅图像小于目标时）
+- 保持原始宽高比，永不变形
+- 整除调整功能 - 使分辨率可被指定整数整除
+- 分辨率偏移功能 - 在最终分辨率上添加偏移值
+- 支持批量图像处理（图片序列）
+- 带进度条显示
+- 支持多种插值算法（双线性/双三次/最近邻/区域/Lanczos）
+
+**输入**:
+- `images` (IMAGE): 输入图像张量
+- `scale_mode` (下拉选择): 插值算法
+  - `Nearest-exact`: 精确最近邻插值（速度最快）
+  - `Bilinear`: 双线性插值（速度快，质量中等）
+  - `Area`: 区域插值（适合缩小，质量好）
+  - `Bicubic`: 双三次插值（速度中等，质量高）
+  - `Lanczos`: Lanczos 插值（速度较慢，质量最高）
+- `edge_mode` (下拉选择): 缩放基准
+  - `Long`: 以长边为基准（横屏的宽，竖屏的高）
+  - `Short`: 以短边为基准（横屏的高，竖屏的宽）
+  - `Megapixels`: 以百万像素为基准（忽略 目标边长 `target_edge`）
+  - `Scale Multiplier`: 以缩放倍率为基准（忽略 目标边长 `target_edge`）
+- `resize_condition` (下拉选择): 缩放触发条件
+  - `Always`: 总是缩放
+  - `Only if Larger`: 仅当图像大于目标时缩放
+  - `Only if Smaller`: 仅当图像小于目标时缩放
+- `target_edge` (INT): 目标边长（范围 64-8192，步进为 1，可精确设置）
+- `megapixels` (FLOAT): 百万像素数（范围 0.1-100，默认 1.0，仅在 Megapixels 模式下使用）
+- `scale_multiplier` (FLOAT): 缩放倍率（范围 0.1-10）
+- `divisible` (INT): 整除数（默认：16，范围 1-128）
+- `divisible_mode` (下拉选择): 取整方式（默认：Disabled）
+  - `Disabled`: 禁用整除调整
+  - `Nearest`: 取最接近的倍数
+  - `Up`: 向上取整
+  - `Down`: 向下取整
+- `width_offset` (INT): 宽度偏移（范围 -128 到 128）
+- `height_offset` (INT): 高度偏移（范围 -128 到 128）
+- `resize_setting_in` (RESIZE_SETTING, 可选): 上游 `XImageResize` 节点传递来的缩放设置参数包，连接后可使用上游传递的所有缩放设置参数
+- `use_passed_settings` (BOOLEAN): 是否使用上游传递的缩放设置参数（默认：`Enabled`，关闭后忽略上游传递，继续使用自身参数）
+- `output_resize_settings` (BOOLEAN): 是否向下游继续传递缩放设置参数（默认：`Enabled`，关闭后 `resize_setting_out` 输出为空值 `None`）
+
+**输出**:
+- `Processed_Images` (IMAGE): 缩放后的图像
+- `width` (INT): 输出分辨率宽度
+- `height` (INT): 输出分辨率高度
+- `resize_setting_out` (RESIZE_SETTING): 向下游 `XImageResize` 节点传递的缩放设置参数包（当 `output_resize_settings` 关闭时输出为空值 `None`）
+
+**使用示例**:
+```
+# 示例 1: 横屏图片按长边缩放
+输入：1920x1080, edge_mode="Long", target_edge=1280
+输出：1280x720
+
+# 示例 2: 竖屏图片按长边缩放
+输入：1080x1920, edge_mode="Long", target_edge=1280
+输出：720x1280
+
+# 示例 3: 按短边缩放
+输入：1920x1080, edge_mode="Short", target_edge=720
+输出：1280x720
+
+# 示例 4: 百万像素模式（精确控制）
+输入：1920x1080 (2.07MP), edge_mode="Megapixels", megapixels=1.0
+输出：1334x750 (1.0MP)
+
+# 示例 6: 带整除调整
+输入：1920x1080, target_edge=1280, divisible=16, divisible_mode="Up"
+输出：1280x720
+
+# 示例 7: 带分辨率偏移（+1）
+输入：1920x1080, target_edge=1280, width_offset=1, height_offset=1
+输出：1281x721
+
+# 示例 8: 倍率模式（放大 2 倍）
+输入：1024x1024, edge_mode="Scale Multiplier", scale_multiplier=2.0
+输出：2048x2048
+
+# 示例 9: 条件缩放（仅当图像大于目标时）
+输入：1024x768, edge_mode="Long", target_edge=1280, resize_condition="Only if Larger"
+输出：1024x768（不按比例缩放；若启用整除或偏移，仍会继续应用）
+```
+
+**注意事项**:
+- 节点自动保持原始宽高比，不会导致图像变形
+- `edge_mode="Megapixels"` 或 `"Scale Multiplier"` 时 `target_edge` 参数被忽略
+- `edge_mode="Scale Multiplier"` 时，使用 `scale_multiplier` 作为缩放倍率
+- `resize_condition` 缩放条件仅作用于 `Long` / `Short` / `Megapixels` 长边/短边/百万像素 模式
+- `edge_mode="Scale Multiplier"` 缩放倍率模式时会忽略 `resize_condition` 缩放条件
+- 当条件不满足时，会跳过缩放，但整除与偏移仍会继续执行
+- 整除调整在尺寸计算之后应用
+- 分辨率偏移在整除调整之后应用
+- `edge_mode="Megapixels"` 时必须设置 `megapixels > 0`
+- `edge_mode="Scale Multiplier"` 时必须设置 `scale_multiplier > 0`
+- 偏移值范围：-128 到 128，确保最终分辨率 ≥ 1
+- 节点只处理图像缩放；如需处理遮罩，请使用官方的遮罩分离/合并相关节点组合工作流
+
+**批处理限制说明**:
+- 批处理按整批统一目标尺寸计算和缩放（与官方缩放节点风格一致）
 </details>
 
 <details>
