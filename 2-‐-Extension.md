@@ -110,6 +110,8 @@ https://github.com/user-attachments/assets/5f99963e-4139-47c7-82f3-26055770d71d
   - 启用后，Lora 的数据库文件 `loras_data.db` 将不再保存于 `custom_nodes\ComfyUI-Xz3r0-Nodes\XDataSaved`
   - 启用时，现有的 Lora 数据库文件会自动移动到 `models/loras`
 - 添加媒体文件自定义文件夹（路径）
+- 拖放媒体文件到画布自动创建节点（v2.6.0 新增，默认为：开启）
+  - 把图片、视频、音频文件（Lora 除外）从 XDataHub 拖到 ComfyUI 画布空白处，自动创建对应的加载节点（`XImageGet` / `XVideoGet` / `XAudioGet`）
 
 **ComfyUI 设置面板中的设置**:
 - 将 ♾️ XDataHub 置于 ComfyUI 界面组件之下
